@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Miss</title>
+<meta name="claude:search" content="The website for The Miss, a small group design exhibition called MISS. Visitors enter through a black gate where they connect numbered dots to draw the word MISS, and some points are always missed; pressing Enter floods the screen with orange. The Enter button fills with orange as the drawing progresses. Inside are a large white wordmark with the visitor's own wobbly line laid over it, the show details, a short about section with the project's history, three short concept statements, a scrolling coming soon band and an Instagram link. Similar to connect-the-dots and graduation show sites.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ===== 수정 가이드 =====
+   색: --o1 ~ --o4 = 오렌지 그라데이션, --ink = 글자 검정
+   폰트: --head = 제목 (Gotham 자리), --din = 본문 (DIN 자리)
+   각 섹션 스타일은 섹션 바로 위 <style>에 있음: GATE / NAV / HERO / VIEWS / COMING SOON / FOLLOW
+   세 사람 문장: 맨 아래 <script>의 const people
+   지도 링크: HERO 안의 <a class="map"> href
+   ======================== */
+:root{--o1:#FF7A33;--o2:#E8551E;--o3:#C43D0F;--o4:#9E2E0A;--ink:#1a1006;--paper:#f2f2f2;--grad:linear-gradient(135deg,var(--o1) 0%,var(--o2) 35%,var(--o3) 70%,var(--o4) 100%);--head:'Montserrat','Gotham',system-ui,sans-serif;--din:'Barlow','DIN 2014','DIN Alternate',system-ui,sans-serif;--ease:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--o2);color:var(--ink);font:400 17px/1.55 var(--din);overflow-x:clip;-webkit-font-smoothing:antialiased}
+body.locked{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,40px)}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:9500;opacity:.16;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.6 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
+#wipe{position:fixed;inset:0;z-index:9100;pointer-events:none;display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body class="locked">
+<div class="grain"></div>
+<div id="wipe"></div>
+
+<!-- ========== GATE ========== -->
+<style>
+#gate{position:fixed;inset:0;z-index:9000;background:#000;color:var(--paper);display:grid;grid-template-rows:auto 1fr auto;padding:clamp(16px,3vw,36px)}
+#dots{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#gate .row{position:relative;pointer-events:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:16px;font-size:15px;line-height:1.45;color:rgba(242,242,242,.6)}
+#gate .row .names span{display:block}
+#gate .row b{text-align:center;line-height:1.2}
+#gate .row .school{text-align:right}
+#gate .row .school span{display:block}
+.venue{margin:0;font-size:15px;color:rgba(242,242,242,.6)}
+@media(max-width:560px){#gate .row{font-size:13px;gap:10px}#gate .row b{font-size:16px}}
+#gate .row b{color:var(--paper);font:900 18px var(--head)}
+.gate-foot{position:relative;pointer-events:none;display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+#count{margin:0 0 0 auto;font-variant-numeric:tabular-nums;font-size:15px;color:rgba(242,242,242,.6)}
+#enter{position:absolute;left:50%;bottom:clamp(96px,16vh,150px);z-index:2;transform:translate(-50%,14px);opacity:0;border:1.5px solid rgba(242,242,242,.45);border-radius:999px;padding:16px 52px;min-height:44px;font:800 16px var(--head);letter-spacing:.04em;color:rgba(242,242,242,.7);background:linear-gradient(90deg,var(--o2) var(--p,0%),transparent var(--p,0%));transition:opacity .8s var(--ease),transform .8s var(--ease),border-color .4s,color .4s,box-shadow .6s}
+#enter.on{opacity:1;transform:translate(-50%,0)}
+#enter.ready{background:var(--o2);border-color:var(--o2);color:#fff;box-shadow:0 0 0 10px rgba(232,85,30,.18),0 0 48px rgba(255,122,51,.45);animation:breathe 2.4s ease-in-out infinite}
+#enter.ready:hover{background:var(--o1);border-color:var(--o1)}
+@keyframes breathe{50%{box-shadow:0 0 0 18px rgba(232,85,30,.08),0 0 72px rgba(255,122,51,.55)}}
+</style>
+<div id="gate">
+  <canvas id="dots" aria-label="Connect the numbered dots to draw MISS"></canvas>
+  <div class="row"><p class="names" style="margin:0"><span>Suzuki Wato</span><span>Kim Jaeo</span><span>Kitamura Riko</span></p><b>The Miss</b><p class="school" style="margin:0"><span>Kyoto University of the Arts</span><span>Product Design</span></p></div>
+  <div></div>
+  <div class="gate-foot">
+    <p class="venue">Kyoto MEDIA SHOP</p><p id="count"></p>
+  </div>
+  <button id="enter" type="button">Enter</button>
+</div>
+
+<!-- ========== NAV ========== -->
+<style>
+nav.top{position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px clamp(16px,3vw,40px)}
+nav.top .mark{font:900 22px var(--head);color:#fff;text-decoration:none}
+nav.top div{display:flex;gap:clamp(16px,3vw,36px)}
+nav.top a{color:var(--ink);text-decoration:none;font-weight:500;font-size:17px;padding:10px 0}
+nav.top a:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}
+</style>
+<main>
+<nav class="top" style="background:var(--o1)">
+  <a class="mark" href="#top">MISS</a>
+  <div><a href="#about">About</a><a href="#views">Concept</a><a href="#follow">Instagram</a></div>
+</nav>
+
+<!-- ========== HERO ========== -->
+<style>
+.hero{position:relative;background:var(--grad);min-height:calc(100svh - 72px);display:grid;align-content:center;padding:4vh 0 7vh;overflow:hidden}
+.word{position:relative;margin:0 auto;width:fit-content}
+.word h1{margin:0;font:900 clamp(84px,29vw,420px)/.9 var(--head);letter-spacing:-.025em;color:#fff;white-space:nowrap}
+.word h1 span{display:inline-block;transition:transform 1.4s var(--ease)}
+#trace{position:absolute;left:-2%;width:104%;top:8%;height:78%;overflow:visible;pointer-events:none;transition:transform .9s var(--ease)}
+#trace path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1}
+#trace.go path{stroke-dashoffset:0;transition:stroke-dashoffset 1.6s cubic-bezier(.65,0,.35,1)}
+#trace circle{fill:var(--ink)}
+#trace circle.m{fill:none;stroke:var(--ink);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.hero-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:24px clamp(32px,5vw,72px);margin-top:clamp(32px,6vh,64px);border-top:1.5px solid var(--ink);padding-top:18px}
+.hero-meta p{margin:0}
+.hero-meta .sub{font:600 clamp(20px,2.6vw,34px)/1.15 var(--din);letter-spacing:.02em;color:#fff}
+.hero-meta .show{display:grid;justify-items:start;font:500 clamp(17px,1.6vw,19px)/1.45 var(--din)}
+.map{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-block:-8px;color:inherit;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:5px}
+.map span{font-size:13px;font-weight:600;text-decoration:none;border:1.5px solid currentColor;border-radius:999px;padding:2px 10px;transition:background .3s,color .3s}
+.map:hover span,.map:focus-visible span{background:var(--ink);color:var(--o1)}
+.hero-meta .show b{font-weight:700;margin-bottom:2px}
+.hero-meta .note{margin-top:10px;max-width:44ch;font-size:15px;color:#fff}
+.hero-meta .note span{display:block;margin-top:4px;font-size:13px;line-height:1.6}
+@media(max-width:720px){.hero-meta{grid-template-columns:1fr}.hero{min-height:auto;padding:14vh 0 10vh}}
+</style>
+<section class="hero" id="top">
+  <div class="wrap">
+    <div class="word" id="word">
+      <h1 aria-label="MISS"><span>M</span><span>I</span><span>S</span><span>S</span></h1>
+      <svg id="trace" viewBox="-12 -12 404 124" aria-hidden="true"></svg>
+    </div>
+    <div class="hero-meta">
+      <div><p class="sub">LOOK AGAIN AT WHAT WE MISSED</p><p class="note" id="yourmiss"></p></div>
+      <div class="show"><b>Offline Show</b><span>2027.2.1 Mon – 2.7 Sun</span><span>12:00–20:00</span><a class="map" href="https://www.google.com/maps/search/?api=1&amp;query=MEDIA%20SHOP%20%E6%B2%B3%E5%8E%9F%E7%94%BA%E4%B8%89%E6%9D%A1%20%E4%BA%AC%E9%83%BD" target="_blank" rel="noopener">Kyoto Media Shop<span aria-hidden="true">Map</span></a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== ABOUT ========== -->
+<style>
+#about.sec{padding-bottom:clamp(24px,5vh,56px)}
+#about h2{margin:0 0 20px;font:600 17px var(--din)}
+.tag{margin:0 0 clamp(32px,6vh,56px);max-width:22ch;font:800 clamp(32px,4.8vw,60px)/1.15 var(--head);letter-spacing:-.01em;color:#fff}
+.tag span{display:block;margin-top:14px;max-width:40ch;font:600 clamp(18px,2vw,24px)/1.3 var(--din);letter-spacing:.01em;color:var(--ink)}
+.about-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px clamp(20px,3vw,40px)}
+.about-body p{margin:0 0 14px;max-width:60ch}
+.steps{list-style:none;margin:clamp(40px,7vh,72px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1.5px solid var(--ink)}
+.steps li{position:relative;padding:18px 16px 0 0}
+.steps li::before{content:'';position:absolute;top:-6px;left:0;width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.steps li:last-child::before{background:#fff;box-shadow:0 0 0 1.5px var(--ink)}
+.steps time{display:block;font:700 15px var(--din)}
+.steps b{display:block;margin-top:4px;font:800 clamp(20px,2.2vw,28px)/1.2 var(--head)}
+.steps span{display:block;margin-top:2px;font-size:15px}
+.tag .ph{display:inline-block;margin:0;max-width:none;font:inherit;letter-spacing:inherit;color:inherit}
+@media(max-width:700px){.about-body,.steps{grid-template-columns:1fr}.tag br{display:none}.steps li{padding-bottom:16px}}
+</style>
+<section class="sec" id="about">
+  <div class="wrap">
+    <h2>About The Miss</h2>
+    <p class="tag" lang="ja"><span class="ph">日常の中で</span><span class="ph">見失っている</span><span class="ph">感覚に</span><br><span class="ph">目を向ける</span><span class="ph">プロジェクト</span><span lang="en">A project that turns our attention to the senses we lose sight of in everyday life.</span></p>
+    <div class="about-body">
+      <div lang="ja"><p>The Missは、京都芸術大学プロダクトデザイン学科の3人によるプロジェクトです。3人がそれぞれの視点から「Miss」について考え、その「Miss」を自分なりの作品として形にしています。</p><p>ひとつの答えにまとめるのではなく、三つの視点を展示することで、見過ごしてきたものを、もう一度見つめる場をつくりたいと考えています。</p></div>
+      <div lang="en"><p>The Miss is a project by three product design students at Kyoto University of the Arts. Each of us thinks about “miss” from our own point of view and shapes it into a work of our own.</p><p>Rather than gather everything into one answer, we show three viewpoints side by side, to make a place where we can look again at what we have overlooked.</p></div>
+    </div>
+    <ol class="steps">
+      <li><time datetime="2026-08">2026.08</time><b>失敗展</b><span>失敗展として企画。 Planned as an exhibition about failure.</span></li>
+      <li><time datetime="2026-10">2026.10</time><b>Miss展</b><span>名前を変更。 Renamed MISS.</span></li>
+      <li><time datetime="2026-11">2026.11</time><b>The Miss</b><span>チームとして活動。 Now working as a team.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ========== VIEWS ========== -->
+<style>
+.sec{padding:clamp(72px,12vh,140px) 0}
+.lead{margin:0 0 clamp(40px,7vh,72px);max-width:34ch;font:800 clamp(28px,3.8vw,46px)/1.25 var(--head);letter-spacing:-.01em}
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
+.view{border-top:1.5px solid var(--ink);padding-top:16px}
+.view .who{margin:0;font:600 17px var(--din)}
+.view .langs{display:grid;gap:28px}
+.view .key{margin:clamp(20px,4vh,40px) 0 16px;font:800 clamp(36px,4.6vw,60px)/1.05 var(--head);color:#fff;transition:transform .55s var(--ease)}
+.view:hover .key,.view.miss .key{transform:translate(var(--dx,0),var(--dy,0)) rotate(var(--dr,0))}
+.view.miss .key{transition-duration:1.2s}
+.view .ek{margin:0 0 12px;font:800 clamp(22px,2.4vw,30px)/1.15 var(--head);color:#fff}
+.view .line{margin:0;font:700 clamp(18px,1.9vw,22px)/1.45 var(--din)}
+.view .line span{display:block;font-weight:400;font-size:16px;margin-top:4px}
+@media(max-width:820px){.views{grid-template-columns:1fr}.view .key{margin-top:12px}.view .langs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px clamp(20px,3vw,40px)}.view .ek{margin-top:12px}}
+@media(max-width:560px){.view .langs{grid-template-columns:1fr}.view .ek{margin-top:0}}
+/* 3열일 때: 이름 / 일본어 키워드 / 일본어 문장 / 영어 키워드 / 영어 문장을 세 칸이 같은 줄에 맞춤 */
+@media(min-width:821px){.views{row-gap:0}.view{display:grid;grid-row:span 5;grid-template-rows:subgrid;align-content:start}.view .langs,.view .langs>div{display:contents}.view .ek{margin-top:28px}}
+</style>
+<section class="sec" id="views">
+  <div class="wrap">
+    <p class="lead">ひとつの言葉に重なる「MISS」を、<br>3人がそれぞれのかたちで捉え直す。</p>
+    <div class="views" id="list"></div>
+  </div>
+</section>
+
+<!-- ========== COMING SOON ========== -->
+<style>
+#soon{background:var(--ink);color:var(--o1);overflow:hidden;padding:clamp(56px,10vh,110px) 0}
+.track{display:flex;width:max-content;animation:slide 26s linear infinite}
+.track span{font:900 clamp(64px,13vw,190px)/1 var(--head);letter-spacing:-.02em;white-space:nowrap;padding-right:.5em}
+.track span:nth-child(even){color:transparent;-webkit-text-stroke:1.5px var(--o1)}
+@keyframes slide{to{transform:translateX(-50%)}}
+#soon p{margin:clamp(24px,4vh,40px) auto 0;padding:0 clamp(16px,3vw,40px);max-width:1240px;font:500 17px var(--din);color:rgba(255,122,51,.85)}
+</style>
+<section id="soon" aria-label="Coming soon">
+  <div class="track" aria-hidden="true"><span>Coming Soon</span><span>Coming Soon</span><span>Coming Soon</span><span>Coming Soon</span></div>
+  <p>作品の詳細は近日公開します。 Works will be revealed soon.</p>
+</section>
+
+<!-- ========== FOLLOW ========== -->
+<style>
+#follow{background:var(--grad);padding:clamp(56px,9vh,100px) 0 32px}
+#follow .ig-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px 32px;flex-wrap:wrap;border-top:1.5px solid var(--ink);padding-top:16px}
+#follow .ask{margin:0;font:600 18px var(--din)}
+#follow a.ig{display:inline-flex;align-items:center;min-height:44px;font:800 clamp(22px,2.6vw,32px)/1.1 var(--head);letter-spacing:-.01em;color:var(--ink);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:6px;transition:transform .55s var(--ease)}
+#follow a.ig:hover,#follow a.ig:focus-visible,#follow a.ig.miss{transform:translate(var(--dx,0),var(--dy,0)) rotate(var(--dr,0))}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:clamp(48px,8vh,96px);border-top:1.5px solid var(--ink);padding-top:16px;font-size:15px}
+.foot b{font:900 18px var(--head)}
+</style>
+<section id="follow">
+  <div class="wrap">
+    <div class="ig-row">
+      <p class="ask">最新情報はInstagramで。 Follow us for updates.</p>
+      <a class="ig" href="https://www.instagram.com/themiss_team/" target="_blank" rel="noopener">@themiss_team</a>
+    </div>
+    <div class="foot"><b>MISS</b><span>Kim Jaeo, Kitamura Riko, Suzuki Wato. Kyoto University of the Arts</span></div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+/* ---------- views (wording from each member's presentation) ---------- */
+const people = [
+  {name:'Kim Jaeo', local:'김재오', ll:'ko', key:'見過ごす', en:'to overlook', line:'家具との別の関わり方を、見過ごしていないか', sub:'人のしぐさを、家具のかたちに置き換える。', enLine:'Are we overlooking other ways of relating to furniture?', enSub:'Translating human gestures into the forms of furniture.'},
+  {name:'Kitamura Riko', local:'北村理子', ll:'ja', key:'恋しく思う', en:'to long for', line:'知らない誰かを、恋しく思う。', sub:'匿名の誰かと日々の言葉を交換する体験。', enLine:'Longing for someone you do not know.', enSub:'An experience of exchanging everyday words with an anonymous someone.'},
+  {name:'Suzuki Wato', local:'鈴木渡堵', ll:'ja', key:'日常のズレ', en:'a gap in the everyday', line:'当たり前への違和感', sub:'正解だと思っている形や使い方から、少し外れてみる。', enLine:'A sense of unease with the taken-for-granted.', enSub:'Stepping slightly away from the forms and uses we assume are right.'}
+];
+$('list').innerHTML = people.map(p=>`<article class="view"><p class="who"><span lang="${p.ll}">${p.local}</span> / ${p.name}</p><div class="langs"><div lang="ja"><p class="key">${p.key}</p><p class="line">${p.line}<span>${p.sub}</span></p></div><div lang="en"><p class="ek">${p.en}</p><p class="line">${p.enLine}<span>${p.enSub}</span></p></div></div></article>`).join('');
+
+/* ---------- dot geometry (letter height = 100) ---------- */
+const M=[[0,100],[0,75],[0,50],[0,25],[0,0],[20,20],[40,40],[60,60],[80,40],[100,20],[120,0],[120,25],[120,50],[120,75],[120,100]];
+const I=[[150,0],[150,33],[150,67],[150,100]];
+const S=[[265,15],[245,2],[220,0],[195,5],[182,22],[190,42],[215,50],[245,58],[268,75],[262,92],[238,100],[210,100],[185,88]];
+const S2=S.map(([x,y])=>[x+110,y]);
+const W=380, H=100;
+const pts=[];
+/* same 45 points everywhere; on touch screens a point connects as soon as the finger comes near it */
+[M,I,S,S2].forEach((L,l)=>L.forEach(([x,y])=>pts.push({x,y,l})));
+const N=pts.length;
+/* real accuracy: each point records how close the visitor's line actually came */
+pts.forEach(p=>{p.miss=false;p.ox=0;p.oy=0;p.acc=0;});
+if(0)pts.forEach((p,i)=>{
+  const a=Math.random()*Math.PI*2, d=5+Math.random()*4;
+  p.ox=p.miss?Math.cos(a)*d:(Math.random()-.5)*1.4;
+  p.oy=p.miss?Math.sin(a)*d:(Math.random()-.5)*1.4;
+});
+
+/* ---------- gate canvas ---------- */
+const gate=$('gate'), cv=$('dots'), ctx=cv.getContext('2d'), enter=$('enter'), count=$('count');
+let s=1, ox=0, oy=0, dpr=1, done=0, px=-999, py=-999, gateOn=true, t0=0, tEnd=0;
+function fit(){
+  dpr=Math.min(devicePixelRatio||1,2);
+  const w=cv.clientWidth, h=cv.clientHeight;
+  cv.width=w*dpr; cv.height=h*dpr;
+  s=Math.min(w*(w<600?.9:.8)/W, h*.4/H);
+  ox=(w-W*s)/2; oy=(h-H*s)/2-h*.04;
+}
+const cvObs=new ResizeObserver(fit); cvObs.observe(cv);
+const sx=p=>ox+p.x*s, sy=p=>oy+p.y*s;
+const ax=p=>ox+(p.x+p.ox)*s, ay=p=>oy+(p.y+p.oy)*s;
+function missedSoFar(){let m=0;for(let i=0;i<done;i++) if(pts[i].miss) m++;return m;}
+let best=Infinity, bx=0, by=0;
+let touch=false;
+const hitR=()=>touch?Math.max(12,s*5):Math.max(7,s*3);
+const reach=()=>touch?Math.max(28,s*13):Math.max(16,s*9);
+function commit(R){
+  const p=pts[done];
+  p.ox=(bx-sx(p))/s; p.oy=(by-sy(p))/s;
+  p.miss=best>hitR();
+  p.acc=Math.max(0,1-best/R);
+  done++; best=Infinity;
+}
+function score(){let a=0;for(let i=0;i<done;i++)a+=pts[i].acc;return Math.round(a/N*100);}
+function check(){
+  const R=reach();
+  while(done<N){
+    const p=pts[done], d=Math.hypot(px-sx(p),py-sy(p));
+    if(d<best){best=d;bx=px;by=py;}
+    if(best<R && (d<2 || d>best+3 || d>=R || (touch && d<hitR()))){commit(R);continue;}
+    break;
+  }
+  const m=missedSoFar();
+  count.textContent=`${done} / ${N}` + (done?`, ${score()}% accurate`:'') + (m?`, ${m} missed`:'');
+  enter.style.setProperty('--p',(done/N*100).toFixed(1)+'%');
+  if(done>0 && !t0) t0=performance.now();
+  if(done===N){ if(!tEnd) tEnd=performance.now(); enter.classList.add('ready'); }
+}
+function point(e){
+  touch=e.pointerType==='touch'||e.pointerType==='pen';
+  const r=cv.getBoundingClientRect();
+  let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
+  if(!evs.length) evs=[e];
+  evs.forEach(v=>{px=v.clientX-r.left;py=v.clientY-r.top;check();});
+}
+cv.addEventListener('pointermove',point);
+/* lifting the finger (or leaving the canvas) still counts the point you were on */
+function release(){
+  const R=reach();
+  if(done<N && best<R) commit(R);
+  best=Infinity; px=-999; py=-999;
+  check();
+}
+cv.addEventListener('pointerup',release);
+cv.addEventListener('pointercancel',release);
+cv.addEventListener('pointerleave',release);
+cv.addEventListener('pointerdown',point);
+setTimeout(()=>enter.classList.add('on'),900);
+count.textContent=`0 / ${N}`;
+
+function draw(t){
+  if(!gateOn) return;
+  const w=cv.width/dpr, h=cv.height/dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle='#FF6A2B'; ctx.lineWidth=2.5;
+  for(let i=1;i<done;i++){
+    const a=pts[i-1], b=pts[i], jump=a.l!==b.l;
+    ctx.setLineDash(jump?[3,8]:[]); ctx.globalAlpha=jump?.4:1;
+    const mx=(ax(a)+ax(b))/2+(b.oy-a.oy)*s*.35, my=(ay(a)+ay(b))/2+(a.ox-b.ox)*s*.35;
+    ctx.beginPath(); ctx.moveTo(ax(a),ay(a)); ctx.quadraticCurveTo(mx,my,ax(b),ay(b)); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.globalAlpha=1;
+  if(done>0 && done<N && px>-900){
+    const a=pts[done-1];
+    ctx.setLineDash([2,6]); ctx.globalAlpha=.55;
+    ctx.beginPath(); ctx.moveTo(ax(a),ay(a)); ctx.lineTo(px,py); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha=1;
+  }
+  ctx.font='500 11px Barlow, sans-serif'; ctx.textBaseline='bottom';
+  pts.forEach((p,i)=>{
+    const x=sx(p), y=sy(p), hit=i<done;
+    if(hit && p.miss){ctx.strokeStyle='#FF6A2B';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.stroke();}
+    else{ctx.fillStyle=hit?'#fff':'rgba(242,242,242,.8)';ctx.beginPath();ctx.arc(x,y,hit?3.5:3,0,7);ctx.fill();}
+    if(s>=1.1||i===done){ctx.fillStyle='rgba(242,242,242,.42)'; ctx.fillText(i+1,x+6,y-4);}
+  });
+  if(done<N){
+    const p=pts[done], k=(t/900)%1;
+    ctx.strokeStyle=`rgba(255,106,43,${1-k})`; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(sx(p),sy(p),4+k*16,0,7); ctx.stroke();
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+/* ---------- circular colour wipe ---------- */
+function wipe(bg,x,y,mid){
+  const el=$('wipe');
+  if(reduce){mid();return;}
+  el.style.background=bg; el.style.display='block';
+  const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  const a=el.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${r}px at ${x}px ${y}px)`}],{duration:900,easing:'cubic-bezier(.65,0,.35,1)',fill:'forwards'});
+  a.onfinish=()=>{
+    mid();
+    const b=el.animate([{opacity:1},{opacity:0}],{duration:380,fill:'forwards'});
+    b.onfinish=()=>{el.style.display='none';a.cancel();b.cancel();};
+  };
+}
+const at=e=>[e.clientX||innerWidth/2, e.clientY||innerHeight/2];
+
+/* ---------- hero trace (the visitor's line over the wordmark) ---------- */
+const svg=$('trace');
+function cr(P){
+  let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for(let i=0;i<P.length-1;i++){
+    const p0=P[i-1]||P[i], p1=P[i], p2=P[i+1], p3=P[i+2]||p2;
+    const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6], c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
+    d+=`C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function buildTrace(){
+  const paths=[0,1,2,3].map(l=>{
+    const P=pts.filter(p=>p.l===l).map(p=>[p.x+p.ox,p.y+p.oy]);
+    const d=l<2?'M'+P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' L'):cr(P);
+    return `<path d="${d}" pathLength="1" style="transition-delay:${(l*.35).toFixed(2)}s"/>`;
+  }).join('');
+  const dots=pts.map(p=>p.miss?`<circle class="m" cx="${p.x}" cy="${p.y}" r="2.6"/>`:`<circle cx="${p.x+p.ox}" cy="${p.y+p.oy}" r="1.6"/>`).join('');
+  svg.innerHTML=paths+dots;
+  const m=missedSoFar(), sec=t0?Math.max(1,Math.round(((tEnd||performance.now())-t0)/1000)):0;
+  for(let i=done;i<N;i++) pts[i].miss=true;
+  const acc=score();
+  let msg;
+  if(done===0) msg=`You entered without drawing, so all ${N} points were missed.`;
+  else if(done===N) msg=`You connected all ${N} points in ${sec}s with ${acc}% accuracy; ${m} of them missed.`;
+  else msg=`You connected ${done} of ${N} points in ${sec}s with ${acc}% accuracy; ${m} of them missed.`;
+  let ja;
+  if(done===0) ja=`描かずに入ったので、${N}点すべてを見逃しました。`;
+  else if(done===N) ja=`${N}点すべてを${sec}秒でつなぎ、正確さは${acc}%、そのうち${m}点が外れました。`;
+  else ja=`${N}点中${done}点を${sec}秒でつなぎ、正確さは${acc}%、そのうち${m}点が外れました。`;
+  const note=$('yourmiss');
+  note.textContent=msg+' Every visit misses differently.';
+  const jaLine=document.createElement('span'); jaLine.lang='ja'; jaLine.append(ja);
+  note.append(jaLine);
+  const spans=document.querySelectorAll('.word h1 span');
+  const k=Math.floor(Math.random()*spans.length);
+  spans[k].style.transform=`rotate(${(Math.random()<.5?-1:1)*(1.6+Math.random()*1.4)}deg) translateY(${(Math.random()*.03).toFixed(3)}em)`;
+}
+enter.addEventListener('click',e=>{
+  const [x,y]=at(e);
+  buildTrace();
+  wipe('var(--grad)',x,y,()=>{
+    gateOn=false; cvObs.disconnect(); gate.remove();
+    document.body.classList.remove('locked');
+    requestAnimationFrame(()=>svg.classList.add('go'));
+  });
+});
+
+/* parallax: the line drifts off the letters as the pointer moves */
+const hero=$('top');
+hero.addEventListener('pointermove',e=>{
+  if(reduce) return;
+  const r=hero.getBoundingClientRect();
+  const dx=(e.clientX-r.left)/r.width-.5, dy=(e.clientY-r.top)/r.height-.5;
+  svg.style.transform=`translate(${(-dx*18).toFixed(1)}px,${(-dy*12).toFixed(1)}px)`;
+});
+hero.addEventListener('pointerleave',()=>{svg.style.transform='';});
+
+/* ---------- small misses on hover ---------- */
+function nudge(el){
+  el.style.setProperty('--dx',((Math.random()<.5?-1:1)*(4+Math.random()*8)).toFixed(1)+'px');
+  el.style.setProperty('--dy',((Math.random()-.5)*4).toFixed(1)+'px');
+  el.style.setProperty('--dr',((Math.random()-.5)*1.6).toFixed(2)+'deg');
+}
+document.querySelectorAll('.view,.ig').forEach(el=>{
+  el.addEventListener('pointerenter',()=>nudge(el));
+  el.addEventListener('focus',()=>nudge(el));
+});
+/* no hover on phones: each keyword slips off once, when it scrolls into view */
+if(matchMedia('(hover: none)').matches && !reduce){
+  const seen=new IntersectionObserver(es=>es.forEach(en=>{
+    if(!en.isIntersecting) return;
+    const el=en.target; seen.unobserve(el);
+    nudge(el); setTimeout(()=>el.classList.add('miss'),250);
+  }),{threshold:.6});
+  document.querySelectorAll('.view,.ig').forEach(el=>seen.observe(el));
+}
+
+}
+</script>
+</body>
+</html>
